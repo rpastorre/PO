@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practicador de Tests · Google Sheets Backend</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --success-border: #86efac;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --warning-border: #fcd34d;
+      --info: #0284c7;
+      --info-bg: #f0f9ff;
+      --info-border: #7dd3fc;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 90px;
+    }
+
+    /* TOPBAR */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--primary);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    select, input[type="text"], input[type="number"], textarea {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    select#testSelector {
+      min-width: 240px;
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: #cbd5e1;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #15803d;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+
+    /* LAYOUT PRINCIPAL */
+    .main-layout {
+      max-width: 1360px;
+      margin: 22px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* PANEL DE RESULTADOS */
+    .score-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .score-banner.visible { display: block; }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box .val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      display: block;
+    }
+
+    .stat-box .lbl {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .pill {
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* TARJETAS DE PREGUNTA */
+    .question-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .question-card.is-annulled {
+      border-left: 5px solid var(--warning);
+      background: #fffdf7;
+    }
+
+    .question-card.is-unknown {
+      border-left: 5px solid var(--info);
+      background: #f8fcff;
+    }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .q-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .status-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .tag-annulled {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+
+    .tag-unknown {
+      background: var(--info-bg);
+      color: var(--info);
+      border: 1px solid var(--info-border);
+    }
+
+    .q-text {
+      font-size: 1.02rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #0f172a;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .option-row.with-comments {
+      grid-template-columns: 1.35fr 1fr;
+      align-items: stretch;
+    }
+
+    @media (max-width: 720px) {
+      .option-row.with-comments {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      text-align: left;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .option-btn:hover:not(.locked) {
+      border-color: #93c5fd;
+      background: #f8fafc;
+    }
+
+    .option-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      font-weight: 600;
+    }
+
+    .option-btn.locked {
+      cursor: default;
+    }
+
+    .option-btn.correct-ans {
+      border-color: var(--success) !important;
+      background: var(--success-bg) !important;
+      color: #14532d;
+      font-weight: 600;
+    }
+
+    .option-btn.wrong-ans {
+      border-color: var(--danger) !important;
+      background: var(--danger-bg) !important;
+      color: #7f1d1d;
+    }
+
+    .opt-letter {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .option-btn.selected .opt-letter {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .option-btn.correct-ans .opt-letter {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .option-btn.wrong-ans .opt-letter {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .comment-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .comment-input {
+      width: 100%;
+      min-height: 46px;
+      resize: vertical;
+      font-size: 0.86rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e1;
+      background: #fafafa;
+      color: var(--text);
+    }
+
+    .comment-input.has-content {
+      border: 1px solid #93c5fd;
+      background: #f0f7ff;
+    }
+
+    .comment-input.dirty {
+      border-color: var(--warning);
+      background: #fffbeb;
+    }
+
+    .q-footer-actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .save-feedback {
+      font-size: 0.82rem;
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    /* SIDEBAR HISTORIAL */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 78px;
+      max-height: calc(100vh - 165px);
+      overflow-y: auto;
+    }
+
+    .sidebar h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .history-item:hover {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .h-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .h-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .h-attempts {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .h-scores {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-top: 4px;
+    }
+
+    .score-pill {
+      font-weight: 700;
+    }
+
+    .score-good { color: var(--success); }
+    .score-mid { color: var(--warning); }
+    .score-bad { color: var(--danger); }
+
+    .h-date {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* BARRA FIJA INFERIOR */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 24px;
+      z-index: 60;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+
+    .bottom-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-info {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* MODALES */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      max-width: 560px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal h2 {
+      font-size: 1.18rem;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .checkbox-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      background: var(--surface-alt);
+    }
+
+    .cb-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* ESTILOS MODAL DIAGNÓSTICO */
+    .diag-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .diag-list {
+      list-style: none;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .diag-list li {
+      padding: 6px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: monospace;
+      font-size: 0.88rem;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state h2 {
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .loader {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span>📝 Practicador de Tests</span>
+      <span id="connStatus" style="font-size:0.78rem; font-weight:500; color:var(--text-muted);"></span>
+    </div>
+
+    <div class="controls-bar">
+      <select id="testSelector" onchange="handleTestSelect()">
+        <option value="">-- Selecciona un test --</option>
+      </select>
+
+      <button class="btn" onclick="openRandomModal()">🎲 Aleatorio</button>
+      <button class="btn" id="btnFailedMode" onclick="startFailedReview()">❌ Repasar falladas (<span id="failedCount">0</span>)</button>
+
+      <label class="toggle-label" title="Mezcla el orden de A, B, C y D manteniendo sus comentarios">
+        <input type="checkbox" id="shuffleOptsCheck" onchange="onShuffleToggle()" />
+        🔀 Barajar opciones
+      </label>
+
+      <button class="btn" onclick="syncFromSheets()" title="Recargar datos desde Google Sheets">🔄 Sincronizar</button>
+      <button class="btn" onclick="runDiagnosticPopup()" title="Comprobar qué pestañas detecta el script">🔍 Pestañas</button>
+      <button class="btn" onclick="openConfigModal()" title="Cambiar URL de Google Apps Script">⚙️ Backend</button>
+    </div>
+  </div>
+</header>
+
+<div class="main-layout">
+  <!-- COLUMNA PRINCIPAL -->
+  <main>
+    <section id="scoreBanner" class="score-banner">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 id="resTestTitle" style="font-size:1.15rem;">Resultados del test</h2>
+          <span id="resSaveMsg" style="font-size:0.84rem; color:var(--success); font-weight:600;"></span>
+        </div>
+        <button class="btn btn-sm" onclick="restartCurrentTest()">🔁 Repetir este test</button>
+      </div>
+
+      <div class="score-grid">
+        <div class="stat-box">
+          <span class="val" id="statNota10" style="color:var(--primary);">0,00</span>
+          <span class="lbl">Nota sobre 10</span>
+        </div>
+        <div class="stat-box">
+          <span class="val" id="statPuntos">0,000</span>
+          <span class="lbl">Puntos netos</span>
+        </div>
+        <div class="stat-box">
+          <span class="val" id="statAciertos" style="color:var(--success);">0</span>
+          <span class="lbl">Aciertos (+1)</span>
+        </div>
+        <div class="stat-box">
+          <span class="val" id="statFallos" style="color:var(--danger);">0</span>
+          <span class="lbl">Fallos (-0,2)</span>
+        </div>
+        <div class="stat-box">
+          <span class="val" id="statBlancos" style="color:var(--text-muted);">0</span>
+          <span class="lbl">En blanco (0)</span>
+        </div>
+      </div>
+
+      <div class="filter-pills">
+        <button class="pill active" data-filter="all" onclick="filterQuestions('all', this)">Todas</button>
+        <button class="pill" data-filter="wrong" onclick="filterQuestions('wrong', this)">❌ Falladas</button>
+        <button class="pill" data-filter="blank" onclick="filterQuestions('blank', this)">⚪ En blanco</button>
+        <button class="pill" data-filter="correct" onclick="filterQuestions('correct', this)">✅ Acertadas</button>
+        <button class="pill" data-filter="special" onclick="filterQuestions('special', this)">⚠️ Anuladas / ?</button>
+      </div>
+    </section>
+
+    <div id="questionsContainer">
+      <div class="empty-state">
+        <h2>Conectando con tu base de datos de Google Sheets...</h2>
+        <p>Cargando preguntas e historial de intentos.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- BLOQUE LATERAL: HISTORIAL -->
+  <aside class="sidebar">
+    <h3>
+      <span>📊 Tests realizados</span>
+      <span id="sidebarTotalTests" style="font-size:0.8rem; color:var(--text-muted);"></span>
+    </h3>
+    <p class="sidebar-sub">Último intento vs. mejor marca. Haz clic en uno para practicarlo.</p>
+    <div id="historyList" class="history-list">
+      <p style="font-size:0.85rem; color:var(--text-muted);">Cargando historial...</p>
+    </div>
+  </aside>
+</div>
+
+<!-- BARRA FIJA INFERIOR -->
+<div class="bottom-bar" id="bottomBar" style="display:none;">
+  <div class="bottom-inner">
+    <div class="progress-info">
+      <span id="currentTestLabel" style="color:var(--primary); margin-right:12px;"></span>
+      <span>Respondidas: <strong id="answeredCount">0</strong> / <span id="evaluableCount">0</span></span>
+      <span id="specialCountInfo" style="font-size:0.83rem; color:var(--text-muted); margin-left:8px;"></span>
+    </div>
+
+    <div style="display:flex; gap:10px;">
+      <button class="btn" id="btnResetAnswers" onclick="restartCurrentTest()">Limpiar respuestas</button>
+      <button class="btn btn-primary" id="btnGrade" onclick="gradeTest()">✅ Corregir y guardar resultado</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DIAGNÓSTICO DE PESTAÑAS -->
+<div class="modal-backdrop" id="diagModal">
+  <div class="modal">
+    <h2>🔍 Estado de conexión y pestañas</h2>
+    <div id="diagContent"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="runDiagnosticPopup()">🔄 Volver a comprobar</button>
+      <button class="btn btn-primary" onclick="closeModal('diagModal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIGURACIÓN URL -->
+<div class="modal-backdrop" id="configModal">
+  <div class="modal">
+    <h2>⚙️ Conexión con Google Sheets</h2>
+    <p>URL de implementación de tu Google Apps Script (termina en <code>/exec</code>):</p>
+    <input type="text" id="scriptUrlInput" style="width:100%;" placeholder="https://script.google.com/macros/s/.../exec" />
+    <div class="modal-actions">
+      <button class="btn" onclick="resetDefaultUrl()">Restaurar URL por defecto</button>
+      <button class="btn" onclick="closeModal('configModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveScriptUrl()">Guardar y conectar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: TEST ALEATORIO -->
+<div class="modal-backdrop" id="randomModal">
+  <div class="modal">
+    <h2>🎲 Configurar Test Aleatorio</h2>
+    <p>Marca los tests de los que quieres extraer preguntas al azar (se excluyen anuladas y desconocidas):</p>
+
+    <div style="display:flex; gap:8px; margin-bottom:8px;">
+      <button class="btn btn-sm" onclick="toggleAllRandomBoxes(true)">Marcar todos</button>
+      <button class="btn btn-sm" onclick="toggleAllRandomBoxes(false)">Desmarcar todos</button>
+    </div>
+
+    <div class="checkbox-grid" id="randomTestsList"></div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <label for="randomQtyInput" style="font-weight:600; font-size:0.9rem;">Número de preguntas:</label>
+      <input type="number" id="randomQtyInput" value="25" min="1" max="300" style="width:100px;" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('randomModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="generateRandomTest()">Generar test</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztcfrG7NeAlvXcqaAbQDeZ7rBJWwF0zd-6m7uscE9lr_bwqaS1pjHOih_mOLXpjx9_/exec';
+  const STORAGE_URL_KEY = 'tests_sheets_webapp_url_v1';
+  const PENALTY = 0.2;
+
+  let scriptUrl = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_SCRIPT_URL;
+  let allQuestions = [];
+  let allResults = [];
+  let activeQuestions = [];
+  let currentTestName = '';
+  let userAnswers = {};
+  let isGraded = false;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    syncFromSheets();
+  });
+
+  function openConfigModal() {
+    document.getElementById('scriptUrlInput').value = scriptUrl;
+    document.getElementById('configModal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function resetDefaultUrl() {
+    document.getElementById('scriptUrlInput').value = DEFAULT_SCRIPT_URL;
+  }
+
+  function saveScriptUrl() {
+    const val = document.getElementById('scriptUrlInput').value.trim();
+    if (!val) {
+      alert('Introduce una URL válida.');
+      return;
+    }
+    scriptUrl = val;
+    localStorage.setItem(STORAGE_URL_KEY, scriptUrl);
+    closeModal('configModal');
+    syncFromSheets();
+  }
+
+  // POP-UP DE DIAGNÓSTICO DE PESTAÑAS
+  async function runDiagnosticPopup() {
+    const modal = document.getElementById('diagModal');
+    const content = document.getElementById('diagContent');
+    content.innerHTML = `<p><span class="loader"></span> Consultando pestañas disponibles en Google Sheets...</p>`;
+    modal.classList.add('open');
+
+    try {
+      const sep = scriptUrl.includes('?') ? '&' : '?';
+      const resp = await fetch(`${scriptUrl}${sep}action=debug`);
+      const data = await resp.json();
+      renderDiagnosticData(data);
+    } catch (err) {
+      content.innerHTML = `
+        <div class="diag-box" style="border-color:var(--danger); background:var(--danger-bg); color:var(--danger);">
+          <strong>Error de red o permisos:</strong><br/>${escapeHtml(err.message)}
+        </div>
+      `;
+    }
+  }
+
+  function renderDiagnosticData(data) {
+    const content = document.getElementById('diagContent');
+    const sheets = data.availableSheets || [];
+    const hasBD = sheets.includes('TEST_BD');
+    const hasRes = sheets.includes('RESULTADOS');
+
+    let sheetsListHtml = '';
+    if (sheets.length > 0) {
+      sheetsListHtml = `<ul class="diag-list">` + sheets.map(name => {
+        const isReq = (name === 'TEST_BD' || name === 'RESULTADOS');
+        return `<li>
+          <span>"${escapeHtml(name)}"</span>
+          <span>${isReq ? '✅ Requerida' : 'ℹ️ Otra pestaña'}</span>
+        </li>`;
+      }).join('') + `</ul>`;
+    } else {
+      sheetsListHtml = `<p style="color:var(--danger); margin-top:8px;">
+        <strong>No se recibió ninguna lista de pestañas.</strong><br/>
+        Esto ocurre si aún no has creado una <em>Nueva versión</em> al editar la implementación en Apps Script.
+      </p>`;
+    }
+
+    content.innerHTML = `
+      <div class="diag-box">
+        <div><strong>Archivo conectado:</strong> ${escapeHtml(data.sheetName || '(No devuelto por versión antigua del script)')}</div>
+        <div style="margin-top:6px;"><strong>Estado:</strong> ${escapeHtml(data.message || '')}</div>
+      </div>
+
+      <div class="diag-box">
+        <div><strong>Comprobación de nombres exactos:</strong></div>
+        <div style="margin-top:6px;">
+          • <code>TEST_BD</code>: ${hasBD ? '<strong style="color:var(--success)">✅ Encontrada</strong>' : '<strong style="color:var(--danger)">❌ No encontrada</strong>'}<br/>
+          • <code>RESULTADOS</code>: ${hasRes ? '<strong style="color:var(--success)">✅ Encontrada</strong>' : '<strong style="color:var(--danger)">❌ No encontrada</strong>'}
+        </div>
+      </div>
+
+      <div>
+        <strong style="font-size:0.9rem;">Pestañas reales detectadas en el libro:</strong>
+        ${sheetsListHtml}
+      </div>
+    `;
+  }
+
+  async function syncFromSheets() {
+    setStatus('Cargando datos...', true);
+    try {
+      const resp = await fetch(scriptUrl);
+      const data = await resp.json();
+
+      if (data.status !== 'ok') {
+        setStatus('Error en pestañas', false);
+        renderDiagnosticData(data);
+        document.getElementById('diagModal').classList.add('open');
+        return;
+      }
+
+      allQuestions = data.questions || [];
+      allResults = data.results || [];
+
+      populateTestDropdown();
+      renderSidebarHistory();
+      updateFailedCounter();
+      setStatus(`Conectado (${allQuestions.length} preguntas)`, false);
+
+      if (!currentTestName) {
+        document.getElementById('questionsContainer').innerHTML = `
+          <div class="empty-state">
+            <h2>Base de datos sincronizada</h2>
+            <p>Selecciona un test en el desplegable superior, crea un <strong>🎲 Aleatorio</strong> o repasa tus preguntas falladas.</p>
+          </div>`;
+      }
+    } catch (err) {
+      console.error(err);
+      setStatus('Error de conexión', false);
+      alert('No se pudo conectar con Google Sheets:\n' + err.message);
+    }
+  }
+
+  function setStatus(text, loading) {
+    const el = document.getElementById('connStatus');
+    el.innerHTML = loading ? `<span class="loader"></span> ${text}` : `● ${text}`;
+  }
+
+  function getUniqueTests() {
+    const set = new Set();
+    allQuestions.forEach(q => { if (q.test) set.add(q.test); });
+    return Array.from(set);
+  }
+
+  function populateTestDropdown() {
+    const sel = document.getElementById('testSelector');
+    const prev = sel.value;
+    const tests = getUniqueTests();
+    sel.innerHTML = '<option value="">-- Selecciona un test --</option>';
+    tests.forEach(t => {
+      const count = allQuestions.filter(q => q.test === t).length;
+      const opt = document.createElement('option');
+      opt.value = t;
+      opt.textContent = `${t} (${count} preg.)`;
+      sel.appendChild(opt);
+    });
+    if (tests.includes(prev)) sel.value = prev;
+  }
+
+  function getPendingFailedIds() {
+    const failedSet = new Set();
+    allResults.forEach(r => {
+      (r.falladasIds || []).forEach(id => failedSet.add(id));
+      (r.acertadasIds || []).forEach(id => failedSet.delete(id));
+    });
+    const validIds = new Set(
+      allQuestions
+        .filter(q => ['A','B','C','D'].includes(q.ok))
+        .map(q => `${q.test}::${q.pr}`)
+    );
+    return Array.from(failedSet).filter(id => validIds.has(id));
+  }
+
+  function updateFailedCounter() {
+    const pending = getPendingFailedIds();
+    document.getElementById('failedCount').textContent = pending.length;
+    document.getElementById('btnFailedMode').disabled = pending.length === 0;
+  }
+
+  function renderSidebarHistory() {
+    const container = document.getElementById('historyList');
+    const grouped = {};
+
+    allResults.forEach(r => {
+      if (!grouped[r.test]) grouped[r.test] = [];
+      grouped[r.test].push(r);
+    });
+
+    const testNames = Object.keys(grouped);
+    document.getElementById('sidebarTotalTests').textContent = testNames.length ? `${testNames.length} tests` : '';
+
+    if (!testNames.length) {
+      container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Aún no hay intentos registrados.</p>';
+      return;
+    }
+
+    testNames.sort((a, b) => {
+      const lastA = grouped[a][grouped[a].length - 1].fecha;
+      const lastB = grouped[b][grouped[b].length - 1].fecha;
+      return lastB.localeCompare(lastA);
+    });
+
+    const availableTests = new Set(getUniqueTests());
+    container.innerHTML = '';
+
+    testNames.forEach(tName => {
+      const attempts = grouped[tName];
+      const last = attempts[attempts.length - 1];
+      const best = attempts.reduce((max, cur) => cur.nota10 > max.nota10 ? cur : max, attempts[0]);
+
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.title = availableTests.has(tName) ? 'Haz clic para cargar este test' : 'Test personalizado (Aleatorio / Repaso)';
+      div.onclick = () => {
+        if (availableTests.has(tName)) {
+          document.getElementById('testSelector').value = tName;
+          handleTestSelect();
+        }
+      };
+
+      div.innerHTML = `
+        <div class="h-top">
+          <span class="h-title">${escapeHtml(tName)}</span>
+          <span class="h-attempts">${attempts.length} ${attempts.length === 1 ? 'intento' : 'intentos'}</span>
+        </div>
+        <div class="h-scores">
+          <span>Último: <strong class="score-pill ${scoreColorClass(last.nota10)}">${last.nota10.toFixed(2).replace('.', ',')}</strong>/10</span>
+          <span>Mejor: <strong class="score-pill ${scoreColorClass(best.nota10)}">${best.nota10.toFixed(2).replace('.', ',')}</strong>/10</span>
+        </div>
+        <div class="h-date">Último: ${escapeHtml(last.fecha)} (${last.aciertos}✓ ${last.fallos}✗ ${last.blancos}⚪)</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function scoreColorClass(nota) {
+    if (nota >= 7) return 'score-good';
+    if (nota >= 5) return 'score-mid';
+    return 'score-bad';
+  }
+
+  function handleTestSelect() {
+    const val = document.getElementById('testSelector').value;
+    if (!val) return;
+    const subset = allQuestions.filter(q => q.test === val);
+    loadTestSession(val, subset);
+  }
+
+  function openRandomModal() {
+    const tests = getUniqueTests();
+    if (!tests.length) {
+      alert('No hay tests cargados todavía.');
+      return;
+    }
+    const list = document.getElementById('randomTestsList');
+    list.innerHTML = '';
+    tests.forEach(t => {
+      const validCount = allQuestions.filter(q => q.test === t && ['A','B','C','D'].includes(q.ok)).length;
+      const lbl = document.createElement('label');
+      lbl.className = 'cb-item';
+      lbl.innerHTML = `
+        <span><input type="checkbox" class="rnd-cb" value="${escapeHtml(t)}" checked /> ${escapeHtml(t)}</span>
+        <span style="font-size:0.8rem; color:var(--text-muted);">${validCount} válidas</span>
+      `;
+      list.appendChild(lbl);
+    });
+    document.getElementById('randomModal').classList.add('open');
+  }
+
+  function toggleAllRandomBoxes(state) {
+    document.querySelectorAll('.rnd-cb').forEach(cb => cb.checked = state);
+  }
+
+  function generateRandomTest() {
+    const selectedTests = Array.from(document.querySelectorAll('.rnd-cb:checked')).map(cb => cb.value);
+    if (!selectedTests.length) {
+      alert('Selecciona al menos un test.');
+      return;
+    }
+    const qty = Math.max(1, parseInt(document.getElementById('randomQtyInput').value, 10) || 20);
+    const pool = allQuestions.filter(q => selectedTests.includes(q.test) && ['A','B','C','D'].includes(q.ok));
+
+    if (!pool.length) {
+      alert('No hay preguntas evaluables en los tests seleccionados.');
+      return;
+    }
+
+    const shuffled = shuffleArray([...pool]).slice(0, qty);
+    closeModal('randomModal');
+    document.getElementById('testSelector').value = '';
+    loadTestSession(`Aleatorio (${shuffled.length} preg.)`, shuffled);
+  }
+
+  function startFailedReview() {
+    const pendingIds = new Set(getPendingFailedIds());
+    const subset = allQuestions.filter(q => pendingIds.has(`${q.test}::${q.pr}`));
+    if (!subset.length) {
+      alert('¡Enhorabuena! No tienes preguntas falladas pendientes.');
+      return;
+    }
+    document.getElementById('testSelector').value = '';
+    loadTestSession(`Repaso Falladas (${subset.length})`, subset);
+  }
+
+  function onShuffleToggle() {
+    if (activeQuestions.length && !isGraded) {
+      const rawSubset = activeQuestions.map(aq => aq.raw);
+      loadTestSession(currentTestName, rawSubset);
+    }
+  }
+
+  function loadTestSession(title, rawList) {
+    currentTestName = title;
+    isGraded = false;
+    userAnswers = {};
+    const shuffleOpts = document.getElementById('shuffleOptsCheck').checked;
+
+    activeQuestions = rawList.map((q, index) => {
+      const letters = ['A', 'B', 'C', 'D'];
+      let items = letters
+        .filter(l => q.opciones[l] !== '')
+        .map(origLetter => ({
+          origLetter,
+          text: q.opciones[origLetter],
+          comment: q.comentarios[origLetter] || ''
+        }));
+
+      if (shuffleOpts && items.length > 1) {
+        items = shuffleArray(items);
+      }
+
+      const displayOptions = items.map((item, idx) => ({
+        displayLetter: letters[idx],
+        origLetter: item.origLetter,
+        text: item.text,
+        comment: item.comment
+      }));
+
+      let correctDisplayLetter = q.ok;
+      if (['A', 'B', 'C', 'D'].includes(q.ok)) {
+        const found = displayOptions.find(o => o.origLetter === q.ok);
+        correctDisplayLetter = found ? found.displayLetter : q.ok;
+      }
+
+      return {
+        uid: `${q.test}::${q.pr}::${index}`,
+        raw: q,
+        displayIndex: index + 1,
+        options: displayOptions,
+        correctDisplayLetter
+      };
+    });
+
+    document.getElementById('scoreBanner').classList.remove('visible');
+    document.getElementById('bottomBar').style.display = 'block';
+    document.getElementById('btnGrade').disabled = false;
+    document.getElementById('currentTestLabel').textContent = title;
+
+    renderQuestions();
+    updateProgressBar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function restartCurrentTest() {
+    if (!activeQuestions.length) return;
+    const rawSubset = activeQuestions.map(aq => aq.raw);
+    loadTestSession(currentTestName, rawSubset);
+  }
+
+  function renderQuestions() {
+    const container = document.getElementById('questionsContainer');
+    container.innerHTML = '';
+
+    activeQuestions.forEach(item => {
+      const q = item.raw;
+      const isAnnulled = q.ok === '-';
+      const isUnknown = q.ok === '?';
+
+      const card = document.createElement('article');
+      card.className = 'question-card';
+      card.id = `card-${item.uid}`;
+      if (isAnnulled) card.classList.add('is-annulled');
+      if (isUnknown) card.classList.add('is-unknown');
+
+      let statusTagHtml = '';
+      if (isAnnulled) {
+        statusTagHtml = `<span class="status-tag tag-annulled">⚠️ PREGUNTA ANULADA (No puntúa)</span>`;
+      } else if (isUnknown) {
+        statusTagHtml = `<span class="status-tag tag-unknown">❓ RESPUESTA DESCONOCIDA (No puntúa)</span>`;
+      }
+
+      const showOrigin = currentTestName.startsWith('Aleatorio') || currentTestName.startsWith('Repaso');
+      const originLabel = showOrigin ? ` · ${escapeHtml(q.test)} #${escapeHtml(q.pr)}` : ` #${escapeHtml(q.pr)}`;
+
+      let optionsHtml = '';
+      item.options.forEach(opt => {
+        const selected = userAnswers[item.uid] === opt.displayLetter;
+        let btnClasses = 'option-btn';
+        if (selected) btnClasses += ' selected';
+        if (isGraded) {
+          btnClasses += ' locked';
+          if (!isAnnulled && !isUnknown) {
+            if (opt.displayLetter === item.correctDisplayLetter) {
+              btnClasses += ' correct-ans';
+            } else if (selected && opt.displayLetter !== item.correctDisplayLetter) {
+              btnClasses += ' wrong-ans';
+            }
+          }
+        }
+
+        let commentBoxHtml = '';
+        if (isGraded) {
+          const hasText = opt.comment.trim().length > 0;
+          commentBoxHtml = `
+            <div class="comment-box">
+              <textarea
+                class="comment-input ${hasText ? 'has-content' : ''}"
+                data-uid="${item.uid}"
+                data-orig="${opt.origLetter}"
+                placeholder="+ Añadir nota de repaso (${opt.origLetter})..."
+                oninput="markCommentDirty(this)"
+              >${escapeHtml(opt.comment)}</textarea>
+            </div>
+          `;
+        }
+
+        optionsHtml += `
+          <div class="option-row ${isGraded ? 'with-comments' : ''}">
+            <button type="button" class="${btnClasses}" onclick="selectOption('${item.uid}', '${opt.displayLetter}')">
+              <span class="opt-letter">${opt.displayLetter}</span>
+              <span>${escapeHtml(opt.text)}</span>
+            </button>
+            ${commentBoxHtml}
+          </div>
+        `;
+      });
+
+      let footerHtml = '';
+      if (isGraded) {
+        footerHtml = `
+          <div class="q-footer-actions">
+            <span class="save-feedback" id="fb-${item.uid}"></span>
+            <button type="button" class="btn btn-sm btn-success" onclick="saveQuestionComments('${item.uid}')">
+              💾 Guardar comentarios en Sheets
+            </button>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="q-header">
+          <span class="q-badge">Pregunta ${item.displayIndex}${originLabel}</span>
+          ${statusTagHtml}
+        </div>
+        <div class="q-text">${escapeHtml(q.enunciado)}</div>
+        <div class="options-list">${optionsHtml}</div>
+        ${footerHtml}
+      `;
+
+      container.appendChild(card);
+    });
+  }
+
+  function selectOption(uid, letter) {
+    if (isGraded) return;
+    if (userAnswers[uid] === letter) {
+      delete userAnswers[uid];
+    } else {
+      userAnswers[uid] = letter;
+    }
+    renderQuestions();
+    updateProgressBar();
+  }
+
+  function updateProgressBar() {
+    let evaluable = 0;
+    let answered = 0;
+    let special = 0;
+
+    activeQuestions.forEach(item => {
+      const ok = item.raw.ok;
+      if (ok === '-' || ok === '?') {
+        special++;
+      } else {
+        evaluable++;
+        if (userAnswers[item.uid]) answered++;
+      }
+    });
+
+    document.getElementById('answeredCount').textContent = answered;
+    document.getElementById('evaluableCount').textContent = evaluable;
+    document.getElementById('specialCountInfo').textContent = special > 0 ? `(+${special} anuladas/?)` : '';
+  }
+
+  async function gradeTest() {
+    if (isGraded) return;
+    isGraded = true;
+    document.getElementById('btnGrade').disabled = true;
+
+    let aciertos = 0;
+    let fallos = 0;
+    let blancos = 0;
+    let totalEval = 0;
+    const falladasIds = [];
+    const acertadasIds = [];
+
+    activeQuestions.forEach(item => {
+      const ok = item.raw.ok;
+      const qId = `${item.raw.test}::${item.raw.pr}`;
+
+      if (ok === '-' || ok === '?') {
+        item.evalResult = 'special';
+        return;
+      }
+
+      totalEval++;
+      const chosen = userAnswers[item.uid];
+
+      if (!chosen) {
+        blancos++;
+        item.evalResult = 'blank';
+      } else if (chosen === item.correctDisplayLetter) {
+        aciertos++;
+        item.evalResult = 'correct';
+        acertadasIds.push(qId);
+      } else {
+        fallos++;
+        item.evalResult = 'wrong';
+        falladasIds.push(qId);
+      }
+    });
+
+    const puntos = Number((aciertos - (fallos * PENALTY)).toFixed(3));
+    const nota10 = totalEval > 0 ? Number(Math.max(0, (puntos / totalEval) * 10).toFixed(2)) : 0;
+
+    document.getElementById('resTestTitle').textContent = `Resultados · ${currentTestName}`;
+    document.getElementById('statNota10').textContent = nota10.toFixed(2).replace('.', ',');
+    document.getElementById('statPuntos').textContent = `${puntos.toFixed(3).replace('.', ',')} / ${totalEval}`;
+    document.getElementById('statAciertos').textContent = aciertos;
+    document.getElementById('statFallos').textContent = fallos;
+    document.getElementById('statBlancos').textContent = blancos;
+    document.getElementById('scoreBanner').classList.add('visible');
+
+    document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.filter === 'all'));
+
+    renderQuestions();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const resMsg = document.getElementById('resSaveMsg');
+    resMsg.textContent = 'Guardando resultado en Google Sheets...';
+
+    try {
+      const resp = await fetch(scriptUrl, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'saveResult',
+          data: {
+            test: currentTestName,
+            nota10,
+            puntos,
+            aciertos,
+            fallos,
+            blancos,
+            totalEval,
+            falladasIds,
+            acertadasIds
+          }
+        })
+      });
+      const json = await resp.json();
+      if (json.status === 'ok') {
+        resMsg.textContent = '✓ Resultado guardado en RESULTADOS';
+        allResults.push({
+          fecha: json.fecha || 'Ahora',
+          test: currentTestName,
+          nota10,
+          puntos,
+          aciertos,
+          fallos,
+          blancos,
+          totalEval,
+          falladasIds,
+          acertadasIds
+        });
+        renderSidebarHistory();
+        updateFailedCounter();
+      } else {
+        throw new Error(json.message);
+      }
+    } catch (err) {
+      resMsg.style.color = 'var(--danger)';
+      resMsg.textContent = 'Error guardando resultado: ' + err.message;
+    }
+  }
+
+  function filterQuestions(mode, pillEl) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    if (pillEl) pillEl.classList.add('active');
+
+    activeQuestions.forEach(item => {
+      const card = document.getElementById(`card-${item.uid}`);
+      if (!card) return;
+      if (mode === 'all') {
+        card.style.display = 'block';
+      } else {
+        card.style.display = (item.evalResult === mode) ? 'block' : 'none';
+      }
+    });
+  }
+
+  function markCommentDirty(textarea) {
+    textarea.classList.add('dirty');
+  }
+
+  async function saveQuestionComments(uid) {
+    const item = activeQuestions.find(q => q.uid === uid);
+    if (!item) return;
+
+    const fb = document.getElementById(`fb-${uid}`);
+    fb.style.color = 'var(--text-muted)';
+    fb.textContent = 'Guardando...';
+
+    const updatedComs = { ...item.raw.comentarios };
+    const textareas = document.querySelectorAll(`textarea[data-uid="${uid}"]`);
+
+    textareas.forEach(ta => {
+      const orig = ta.dataset.orig;
+      updatedComs[orig] = ta.value.trim();
+    });
+
+    try {
+      const resp = await fetch(scriptUrl, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'updateComments',
+          test: item.raw.test,
+          pr: item.raw.pr,
+          comentarios: updatedComs
+        })
+      });
+      const json = await resp.json();
+      if (json.status === 'ok') {
+        item.raw.comentarios = updatedComs;
+        item.options.forEach(o => { o.comment = updatedComs[o.origLetter] || ''; });
+        textareas.forEach(ta => {
+          ta.classList.remove('dirty');
+          ta.classList.toggle('has-content', ta.value.trim().length > 0);
+        });
+        fb.style.color = 'var(--success)';
+        fb.textContent = '✓ Guardado en TEST_BD';
+        setTimeout(() => { fb.textContent = ''; }, 3000);
+      } else {
+        throw new Error(json.message);
+      }
+    } catch (err) {
+      fb.style.color = 'var(--danger)';
+      fb.textContent = 'Error: ' + err.message;
+    }
+  }
+
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+</script>
+</body>
+</html>
